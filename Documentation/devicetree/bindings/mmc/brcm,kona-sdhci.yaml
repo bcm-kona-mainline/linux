@@ -20,7 +20,16 @@ properties:
     maxItems: 1
 
   clocks:
-    maxItems: 1
+    minItems: 1
+    items:
+      - description: core clock
+      - description: 32 kHz sleep clock, used by the card detect logic
+
+  clock-names:
+    minItems: 1
+    items:
+      - const: core
+      - const: sleep
 
   interrupts:
     maxItems: 1
