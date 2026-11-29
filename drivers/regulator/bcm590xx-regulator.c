@@ -35,6 +35,8 @@ enum bcm590xx_reg_type {
 struct bcm590xx_reg_data {
 	enum bcm590xx_reg_type type;
 	enum bcm590xx_regmap_type regmap;
+	/* SR with 2-bit PMMODE values in 2 registers, like the LDOs */
+	bool pmmode_2bit;
 	const struct regulator_desc desc;
 };
 
@@ -63,7 +65,9 @@ struct bcm590xx_reg {
  * LDO regulators have 2-bit mode values, and as such have 2 PMMODE registers
  * to cover all 8 PC combinations (4 per register).
  * SR regulators have 3-bit mode values, and have 4 PMMODE registers to cover
- * all combinations (2 per register).
+ * all combinations (2 per register). The exceptions are IOSR1 and IOSR2 on
+ * the BCM59054, which use 2-bit mode values in 2 registers like the LDOs
+ * (IOSR2PMCTRL1 sits right before CSRPMCTRL1).
  *
  * For predictability's sake, we write the same mode value for every case,
  * choosing to control the mode from software rather than via PC pin state.
@@ -87,6 +91,11 @@ static struct regmap
 		return pmu->mfd->regmap_pri;
 }
 
+static bool bcm590xx_reg_has_3bit_pmmode(const struct bcm590xx_reg_data *reg_data)
+{
+	return reg_data->type == BCM590XX_REG_TYPE_SR && !reg_data->pmmode_2bit;
+}
+
 static int
 bcm590xx_reg_get_pmmode(struct bcm590xx_reg *pmu, const struct bcm590xx_reg_data *reg_data)
 {
@@ -94,7 +103,7 @@ bcm590xx_reg_get_pmmode(struct bcm590xx_reg *pmu, const struct bcm590xx_reg_data
 	unsigned int mode_mask, val;
 	int ret;
 
-	if (reg_data->type == BCM590XX_REG_TYPE_SR)
+	if (bcm590xx_reg_has_3bit_pmmode(reg_data))
 		mode_mask = 0x7;
 	else
 		mode_mask = 0x3;
@@ -115,7 +124,7 @@ bcm590xx_reg_set_pmmode(struct bcm590xx_reg *pmu, const struct bcm590xx_reg_data
 
 	pr_info("setting pmmode %d for reg %d\n", mode, reg_data->desc.id);
 
-	if (reg_data->type == BCM590XX_REG_TYPE_SR) {
+	if (bcm590xx_reg_has_3bit_pmmode(reg_data)) {
 		for (i = 0; i < 4; i++)
 			val[i] = PMMODE_3BIT(mode);
 		reg_count = 4;
@@ -907,6 +916,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 	{
 		.type = BCM590XX_REG_TYPE_SR,
 		.regmap = BCM590XX_REGMAP_PRI,
+		.pmmode_2bit = true,
 		.desc = {
 			BCM59054_SR_DESC(IOSR1, iosr1, dcdc_sr_ranges),
 		},
@@ -915,6 +925,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 	{
 		.type = BCM590XX_REG_TYPE_SR,
 		.regmap = BCM590XX_REGMAP_PRI,
+		.pmmode_2bit = true,
 		.desc = {
 			BCM59054_SR_DESC(IOSR2, iosr2, dcdc_sr_ranges),
 		},
@@ -1139,6 +1150,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 	{
 		.type = BCM590XX_REG_TYPE_SR,
 		.regmap = BCM590XX_REGMAP_PRI,
+		.pmmode_2bit = true,
 		.desc = {
 			BCM59054_SR_DESC(IOSR1, iosr1, dcdc_sr_ranges),
 		},
@@ -1147,6 +1159,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 	{
 		.type = BCM590XX_REG_TYPE_SR,
 		.regmap = BCM590XX_REGMAP_PRI,
+		.pmmode_2bit = true,
 		.desc = {
 			BCM59054_SR_DESC(IOSR2, iosr2, dcdc_sr_ranges),
 		},
