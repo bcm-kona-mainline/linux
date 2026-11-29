@@ -77,6 +77,7 @@
 			pins = "sdck";
 			function = "alt1"; /* SDCK */
 			bias-disable;
+			input-enable;
 		};
 
 		sdcmd-grp0 {
@@ -97,6 +98,7 @@
 			pins = "sdck";
 			function = "alt1"; /* SDCK */
 			bias-disable;
+			input-enable;
 		};
 
 		sdcmd-grp0 {
@@ -177,6 +179,7 @@
 			pins = "mmc0ck";
 			function = "alt1"; /* MMC0CK */
 			bias-disable;
+			input-enable;
 		};
 
 		mmc0cmd-grp0 {
@@ -197,6 +200,7 @@
 			pins = "mmc0ck";
 			function = "alt1"; /* MMC0CK */
 			bias-disable;
+			input-enable;
 		};
 
 		mmc0cmd-grp0 {
@@ -217,6 +221,7 @@
 			pins = "mmc0ck";
 			function = "alt1"; /* MMC0CK */
 			bias-disable;
+			input-enable;
 		};
 
 		mmc0cmd-grp0 {
@@ -239,6 +244,7 @@
 			pins = "mmc1ck";
 			function = "alt1"; /* MMC1CK */
 			bias-disable;
+			input-enable;
 		};
 
 		mmc1cmd-grp0 {
@@ -259,6 +265,7 @@
 			pins = "mmc1ck";
 			function = "alt1"; /* MMC1CK */
 			bias-disable;
+			input-enable;
 		};
 
 		mmc1cmd-grp0 {
@@ -279,6 +286,7 @@
 			pins = "mmc1ck";
 			function = "alt1"; /* MMC1CK */
 			bias-disable;
+			input-enable;
 		};
 
 		mmc1cmd-grp0 {
