@@ -207,6 +207,7 @@ static int sdhci_bcm_kona_probe(struct platform_device *pdev)
 	struct sdhci_pltfm_host *pltfm_priv;
 	struct device *dev = &pdev->dev;
 	struct sdhci_host *host;
+	struct clk *sleep_clk;
 	int ret;
 
 	ret = 0;
@@ -251,6 +252,19 @@ static int sdhci_bcm_kona_probe(struct platform_device *pdev)
 	if (ret) {
 		dev_err(dev, "Failed to enable core clock\n");
 		goto err_pltfm_free;
+	}
+
+	/*
+	 * The card detect debounce logic runs on the 32 kHz sleep clock.
+	 * Without it the "card inserted" state never settles, so resets
+	 * never complete and no card is detected. The bootloader may have
+	 * enabled it for some hosts (e.g. eMMC) but not for others.
+	 */
+	sleep_clk = devm_clk_get_optional_enabled(dev, "sleep");
+	if (IS_ERR(sleep_clk)) {
+		ret = dev_err_probe(dev, PTR_ERR(sleep_clk),
+				    "Failed to get sleep clock\n");
+		goto err_clk_disable;
 	}
 
 	dev_dbg(dev, "non-removable=%c\n",
