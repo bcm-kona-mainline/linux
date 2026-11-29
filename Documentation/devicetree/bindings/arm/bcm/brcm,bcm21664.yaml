@@ -18,6 +18,7 @@ properties:
           - brcm,bcm21664-garnet
           - samsung,kylepro
           - samsung,kyleprods
+          - samsung,logands
       - const: brcm,bcm21664
 
 additionalProperties: true
