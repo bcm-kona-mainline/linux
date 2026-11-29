@@ -74,3 +74,31 @@
 &smc {
 	compatible = "brcm,bcm21664-smc", "brcm,kona-smc";
 };
+
+/*
+ * The SDIO hosts' card detect debounce runs on their 32 kHz sleep clocks;
+ * without them the hosts never see a card (or only after a timeout).
+ */
+&sdio1 {
+	clocks = <&master_ccu BCM21664_MASTER_CCU_SDIO1>,
+		 <&master_ccu BCM21664_MASTER_CCU_SDIO1_SLEEP>;
+	clock-names = "core", "sleep";
+};
+
+&sdio2 {
+	clocks = <&master_ccu BCM21664_MASTER_CCU_SDIO2>,
+		 <&master_ccu BCM21664_MASTER_CCU_SDIO2_SLEEP>;
+	clock-names = "core", "sleep";
+};
+
+&sdio3 {
+	clocks = <&master_ccu BCM21664_MASTER_CCU_SDIO3>,
+		 <&master_ccu BCM21664_MASTER_CCU_SDIO3_SLEEP>;
+	clock-names = "core", "sleep";
+};
+
+&sdio4 {
+	clocks = <&master_ccu BCM21664_MASTER_CCU_SDIO4>,
+		 <&master_ccu BCM21664_MASTER_CCU_SDIO4_SLEEP>;
+	clock-names = "core", "sleep";
+};
