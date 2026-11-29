@@ -27,6 +27,9 @@
 };
 
 &apps {
+	/* Extend the bus range to cover the L2 cache controller below */
+	ranges = <0 0x3e300000 0x01c21000>;
+
 		gic: interrupt-controller@1c01000 {
 			compatible = "arm,cortex-a9-gic";
 			#interrupt-cells = <3>;
