@@ -20,7 +20,16 @@ properties:
     maxItems: 1
 
   clocks:
-    maxItems: 1
+    minItems: 2
+    items:
+      - description: core clock
+      - description: sleep clock
+
+  clock-names:
+    minItems: 2
+    items:
+      - const: core
+      - const: sleep
 
   interrupts:
     maxItems: 1
