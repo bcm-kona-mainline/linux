@@ -143,26 +143,26 @@ static struct peri_clk_data sdio4_data = {
 
 static struct peri_clk_data sdio1_sleep_data = {
 	.policy		= POLICY(0x0010, 6),
-	.clocks		= CLOCKS("ref_32k"),	/* Verify */
-	.gate		= HW_SW_GATE(0x0358, 18, 2, 3),
+	.clocks		= CLOCKS("ref_32k"),
+	.gate		= HW_SW_GATE(0x0358, 20, 4, 5),
 };
 
 static struct peri_clk_data sdio2_sleep_data = {
 	.policy		= POLICY(0x0010, 5),
-	.clocks		= CLOCKS("ref_32k"),	/* Verify */
-	.gate		= HW_SW_GATE(0x035c, 18, 2, 3),
+	.clocks		= CLOCKS("ref_32k"),
+	.gate		= HW_SW_GATE(0x035c, 20, 4, 5),
 };
 
 static struct peri_clk_data sdio3_sleep_data = {
 	.policy		= POLICY(0x0010, 3),
-	.clocks		= CLOCKS("ref_32k"),	/* Verify */
-	.gate		= HW_SW_GATE(0x0364, 18, 2, 3),
+	.clocks		= CLOCKS("ref_32k"),
+	.gate		= HW_SW_GATE(0x0364, 20, 4, 5),
 };
 
 static struct peri_clk_data sdio4_sleep_data = {
 	.policy		= POLICY(0x0010, 4),
-	.clocks		= CLOCKS("ref_32k"),	/* Verify */
-	.gate		= HW_SW_GATE(0x0360, 18, 2, 3),
+	.clocks		= CLOCKS("ref_32k"),
+	.gate		= HW_SW_GATE(0x0360, 20, 4, 5),
 };
 
 static struct bus_clk_data sdio1_ahb_data = {
