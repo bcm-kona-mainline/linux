@@ -39,6 +39,7 @@
 #define NT35510_CMD_CORRECT_GAMMA BIT(0)
 #define NT35510_CMD_CONTROL_DISPLAY BIT(1)
 #define NT35510_CMD_SETVCMOFF BIT(2)
+#define NT35510_CMD_SETVCL BIT(3)
 
 #define MCS_CMD_MAUCCTR		0xF0 /* Manufacturer command enable */
 #define MCS_CMD_READ_ID1	0xDA
@@ -285,6 +286,11 @@ struct nt35510_config {
 	 * The defaults are 4 and 3 yielding 0x34
 	 */
 	u8 bt4ctr[NT35510_P1_BT4CTR_LEN];
+	/**
+	 * @vghctr: VGH output control, written to VGHCTR; most panels use
+	 * 0x01, which turns the VGH output on
+	 */
+	u8 vghctr;
 	/**
 	 * @vgl: setting for VGL ranging from 0x00 = -2V to 0x0f = -15V in
 	 * 1V steps, the default is 0x08 which means -10V
@@ -571,7 +577,6 @@ static const u8 nt35510_mauc_mtp_read_setting[] = { 0x01, 0x02, 0x00, 0x20,
 						    0x00, 0x00, 0x23, 0x02 };
 static const u8 nt35510_mauc_select_page_0[] = { 0x55, 0xAA, 0x52, 0x08, 0x00 };
 static const u8 nt35510_mauc_select_page_1[] = { 0x55, 0xAA, 0x52, 0x08, 0x01 };
-static const u8 nt35510_vgh_on[] = { 0x01 };
 
 static inline struct nt35510 *panel_to_nt35510(struct drm_panel *panel)
 {
@@ -676,16 +681,18 @@ static int nt35510_setup_power(struct nt35510 *nt)
 				nt->conf->bt2ctr);
 	if (ret)
 		return ret;
-	ret = nt35510_send_long(nt, dsi, NT35510_P1_SETVCL,
-				NT35510_P1_VCL_LEN,
-				nt->conf->vcl);
-	if (ret)
-		return ret;
-	ret = nt35510_send_long(nt, dsi, NT35510_P1_BT3CTR,
-				NT35510_P1_BT3CTR_LEN,
-				nt->conf->bt3ctr);
-	if (ret)
-		return ret;
+	if (nt->conf->cmds & NT35510_CMD_SETVCL) {
+		ret = nt35510_send_long(nt, dsi, NT35510_P1_SETVCL,
+					NT35510_P1_VCL_LEN,
+					nt->conf->vcl);
+		if (ret)
+			return ret;
+		ret = nt35510_send_long(nt, dsi, NT35510_P1_BT3CTR,
+					NT35510_P1_BT3CTR_LEN,
+					nt->conf->bt3ctr);
+		if (ret)
+			return ret;
+	}
 	ret = nt35510_send_long(nt, dsi, NT35510_P1_SETVGH,
 				NT35510_P1_VGH_LEN,
 				nt->conf->vgh);
@@ -696,9 +703,8 @@ static int nt35510_setup_power(struct nt35510 *nt)
 				nt->conf->bt4ctr);
 	if (ret)
 		return ret;
-	ret = nt35510_send_long(nt, dsi, NT35510_P1_VGHCTR,
-				ARRAY_SIZE(nt35510_vgh_on),
-				nt35510_vgh_on);
+	ret = nt35510_send_long(nt, dsi, NT35510_P1_VGHCTR, 1,
+				&nt->conf->vghctr);
 	if (ret)
 		return ret;
 	ret = nt35510_send_long(nt, dsi, NT35510_P1_SETVGL,
@@ -1247,7 +1253,7 @@ static const struct nt35510_config nt35510_hydis_hva40wv1 = {
 		.flags = 0,
 	},
 	.mode_flags = MIPI_DSI_CLOCK_NON_CONTINUOUS,
-	.cmds = NT35510_CMD_CORRECT_GAMMA,
+	.cmds = NT35510_CMD_CORRECT_GAMMA | NT35510_CMD_SETVCL,
 	/* 0x09: AVDD = 5.6V */
 	.avdd = { 0x09, 0x09, 0x09 },
 	/* 0x34: PCK = Hsync/2, BTP = 2 x VDDB */
@@ -1264,6 +1270,7 @@ static const struct nt35510_config nt35510_hydis_hva40wv1 = {
 	.vgh = { 0x05, 0x05, 0x05 },
 	/* 0x24: NCKA = Hsync/2, VGH = 2 x AVDD - AVEE */
 	.bt4ctr = { 0x24, 0x24, 0x24 },
+	.vghctr = 0x01,
 	/* 0x0B = -13V */
 	.vgl = { 0x0B, 0x0B, 0x0B },
 	/* 0x24: LCKA = Hsync, VGL = AVDD + VCL - AVDD */
@@ -1322,7 +1329,8 @@ static const struct nt35510_config nt35510_frida_frd400b25025 = {
 	},
 	.mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_BURST |
 			MIPI_DSI_MODE_LPM,
-	.cmds = NT35510_CMD_CONTROL_DISPLAY | NT35510_CMD_SETVCMOFF,
+	.cmds = NT35510_CMD_CONTROL_DISPLAY | NT35510_CMD_SETVCMOFF |
+		NT35510_CMD_SETVCL,
 	/* 0x03: AVDD = 6.2V */
 	.avdd = { 0x03, 0x03, 0x03 },
 	/* 0x46: PCK = 2 x Hsync, BTP = 2.5 x VDDB */
@@ -1339,6 +1347,7 @@ static const struct nt35510_config nt35510_frida_frd400b25025 = {
 	.vgh = { 0x09, 0x09, 0x09 },
 	/* 0x36: HCK = 2 x Hsync, VGH = 2 x AVDD - AVEE */
 	.bt4ctr = { 0x36, 0x36, 0x36 },
+	.vghctr = 0x01,
 	/* 0x08 = -10V */
 	.vgl = { 0x08, 0x08, 0x08 },
 	/* 0x26: LCK = 2 x Hsync, VGL = AVDD + VCL - AVDD */
