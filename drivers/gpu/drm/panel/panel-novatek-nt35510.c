@@ -1391,6 +1391,101 @@ static const struct nt35510_config nt35510_frida_frd400b25025 = {
 	.wrcabcmb = 0xff,
 };
 
+/*
+ * Gamma correction of the Samsung Galaxy Ace 3 Duos panel, from the vendor
+ * kernel: the same table for red, green and blue.
+ */
+#define NT35510_GAMMA_POS_SAMSUNG_LOGANDS \
+	0x00, 0x01, 0x00, 0x43, 0x00, 0x5B, 0x00, 0x73, \
+	0x00, 0x8D, 0x00, 0xB7, 0x00, 0xD9, 0x01, 0x11, \
+	0x01, 0x3F, 0x01, 0x84, 0x01, 0xBA, 0x02, 0x0C, \
+	0x02, 0x6E, 0x02, 0x64, 0x02, 0x8A, 0x02, 0xC7, \
+	0x02, 0xEA, 0x03, 0x1A, 0x03, 0x40, 0x03, 0x6B, \
+	0x03, 0x81, 0x03, 0xA1, 0x03, 0xB0, 0x03, 0xD0, \
+	0x03, 0xE0, 0x03, 0xFE
+#define NT35510_GAMMA_NEG_SAMSUNG_LOGANDS \
+	0x00, 0x01, 0x00, 0x43, 0x00, 0x5B, 0x00, 0x73, \
+	0x00, 0x8D, 0x00, 0xB7, 0x00, 0xD9, 0x01, 0x11, \
+	0x01, 0x3F, 0x01, 0x84, 0x01, 0xBA, 0x02, 0x0C, \
+	0x02, 0x2E, 0x02, 0x3C, 0x02, 0x8A, 0x02, 0xC7, \
+	0x02, 0xEA, 0x03, 0x1A, 0x03, 0x40, 0x03, 0x6B, \
+	0x03, 0x81, 0x03, 0xA1, 0x03, 0xB0, 0x03, 0xD0, \
+	0x03, 0xE0, 0x03, 0xFE
+
+static const struct nt35510_config nt35510_samsung_logands = {
+	.width_mm = 54,
+	.height_mm = 95,
+	/*
+	 * In command mode the NT35510 generates the panel timing itself (see
+	 * the frame rate control below), so the mode only describes 60 Hz.
+	 */
+	.mode = {
+		.clock = 23581,
+		.hdisplay = 480,
+		.hsync_start = 480 + 2, /* HFP = 2 */
+		.hsync_end = 480 + 2 + 0, /* HSync = 0 */
+		.htotal = 480 + 2 + 0 + 5, /* HBP = 5 */
+		.vdisplay = 800,
+		.vsync_start = 800 + 2, /* VFP = 2 */
+		.vsync_end = 800 + 2 + 0, /* VSync = 0 */
+		.vtotal = 800 + 2 + 0 + 5, /* VBP = 5 */
+		.flags = 0,
+	},
+	.mode_flags = MIPI_DSI_CLOCK_NON_CONTINUOUS | MIPI_DSI_MODE_LPM,
+	.cmds = NT35510_CMD_CORRECT_GAMMA,
+	/* 0x09: AVDD = 5.6V */
+	.avdd = { 0x09, 0x09, 0x09 },
+	/* 0x34: PCK = Hsync/2, BTP = 2 x VDDB */
+	.bt1ctr = { 0x34, 0x34, 0x34 },
+	/* 0x09: AVEE = -5.6V */
+	.avee = { 0x09, 0x09, 0x09 },
+	/* 0x24: NCK = Hsync/2, BTN = -2 x VDDB */
+	.bt2ctr = { 0x24, 0x24, 0x24 },
+	/* 0x05 = 12V */
+	.vgh = { 0x05, 0x05, 0x05 },
+	/* 0x24: NCKA = Hsync/2, VGH = 2 x AVDD - AVEE */
+	.bt4ctr = { 0x24, 0x24, 0x24 },
+	/* The vendor kernel writes 0x00 to VGHCTR */
+	.vghctr = 0x00,
+	/* 0x0B = -13V */
+	.vgl = { 0x0B, 0x0B, 0x0B },
+	/* 0x24: LCKA = Hsync, VGL = AVDD + VCL - AVDD */
+	.bt5ctr = { 0x24, 0x24, 0x24 },
+	/* VGMP: 0x0A3 = 5.0375V, VGSP = 0V */
+	.vgp = { 0x00, 0xA3, 0x00 },
+	/* VGMN: 0x0A3 = -5.0375V, VGSN = 0V */
+	.vgn = { 0x00, 0xA3, 0x00 },
+	/* Enable TE, EoTP and RGB pixel format */
+	.dopctr = { NT35510_DOPCTR_0_DSITE | NT35510_DOPCTR_0_EOTP |
+		    NT35510_DOPCTR_0_N565, NT35510_DOPCTR_1_CTB },
+	.madctl = NT35510_ROTATE_0_SETTING,
+	/* 0x0A: SDT = 5 us */
+	.sdhdtctr = 0x0A,
+	/* EQ control for gate signals, 0x00 = 0 us */
+	.gseqctr = { 0x00, 0x00 },
+	/* SDEQCTR: source driver EQ mode 2, 2.5 us rise time on each step */
+	.sdeqctr = { 0x01, 0x05, 0x05, 0x05 },
+	/* SDVPCTR: Normal operation off color during v porch */
+	.sdvpctr = 0x01,
+	/*
+	 * Frame rate = (20 MHz / 1) / (389 * (7 + 49 + 800)) ~= 60 Hz. The
+	 * vendor kernel programs VFP + 1 for idle mode and VFP for partial
+	 * mode where this driver uses VFP - 1 for both; neither mode is used.
+	 */
+	.t1 = 0x0184,
+	.vbp = 7,
+	.vfp = 49,
+	.psel = 0,
+	/* DPTMCTR12: 0x03: LVGL = VGLX, overlap mode, swap R->L O->E */
+	.dpmctr12 = { 0x03, 0x00, 0x00, },
+	.gamma_corr_pos_r = { NT35510_GAMMA_POS_SAMSUNG_LOGANDS },
+	.gamma_corr_pos_g = { NT35510_GAMMA_POS_SAMSUNG_LOGANDS },
+	.gamma_corr_pos_b = { NT35510_GAMMA_POS_SAMSUNG_LOGANDS },
+	.gamma_corr_neg_r = { NT35510_GAMMA_NEG_SAMSUNG_LOGANDS },
+	.gamma_corr_neg_g = { NT35510_GAMMA_NEG_SAMSUNG_LOGANDS },
+	.gamma_corr_neg_b = { NT35510_GAMMA_NEG_SAMSUNG_LOGANDS },
+};
+
 static const struct of_device_id nt35510_of_match[] = {
 	{
 		.compatible = "frida,frd400b25025",
@@ -1399,6 +1494,10 @@ static const struct of_device_id nt35510_of_match[] = {
 	{
 		.compatible = "hydis,hva40wv1",
 		.data = &nt35510_hydis_hva40wv1,
+	},
+	{
+		.compatible = "samsung,logands-panel",
+		.data = &nt35510_samsung_logands,
 	},
 	{ }
 };
