@@ -228,6 +228,8 @@ static int sdhci_bcm_kona_probe(struct platform_device *pdev)
 	if (ret)
 		goto err_pltfm_free;
 
+	sdhci_get_property(pdev);
+
 	if (!host->mmc->f_max) {
 		dev_err(&pdev->dev, "Missing max-freq for SDHCI cfg\n");
 		ret = -ENXIO;
