@@ -18,6 +18,7 @@ properties:
       - enum:
           - frida,frd400b25025
           - hydis,hva40wv1
+          - samsung,logands-panel
       - const: novatek,nt35510
     description: This indicates the panel manufacturer of the panel
       that is in turn using the NT35510 panel driver. The compatible
