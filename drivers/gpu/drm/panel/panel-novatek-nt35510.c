@@ -987,27 +987,20 @@ static int nt35510_unprepare(struct drm_panel *panel)
 	int ret;
 
 	ret = mipi_dsi_dcs_set_display_off(dsi);
-	if (ret) {
+	if (ret)
 		dev_err(nt->dev, "failed to turn display off (%d)\n", ret);
-		return ret;
-	}
 	usleep_range(10000, 20000);
 
 	/* Enter sleep mode */
 	ret = mipi_dsi_dcs_enter_sleep_mode(dsi);
-	if (ret) {
+	if (ret)
 		dev_err(nt->dev, "failed to enter sleep mode (%d)\n", ret);
-		return ret;
-	}
 
 	/* Wait 4 frames, how much is that 5ms in the vendor driver */
 	usleep_range(5000, 10000);
 
-	ret = nt35510_power_off(nt);
-	if (ret)
-		return ret;
-
-	return 0;
+	/* Even if the panel did not take the commands above */
+	return nt35510_power_off(nt);
 }
 
 static int nt35510_prepare(struct drm_panel *panel)
