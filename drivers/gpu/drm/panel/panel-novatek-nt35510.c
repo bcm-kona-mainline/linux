@@ -863,6 +863,20 @@ static const struct backlight_ops nt35510_bl_ops = {
 	.update_status = nt35510_set_brightness,
 };
 
+static int nt35510_power_off(struct nt35510 *nt)
+{
+	int ret;
+
+	ret = regulator_bulk_disable(ARRAY_SIZE(nt->supplies), nt->supplies);
+	if (ret)
+		return ret;
+
+	if (nt->reset_gpio)
+		gpiod_set_value(nt->reset_gpio, 1);
+
+	return 0;
+}
+
 /*
  * This power-on sequence
  */
@@ -894,13 +908,13 @@ static int nt35510_power_on(struct nt35510 *nt)
 				ARRAY_SIZE(nt35510_mauc_mtp_read_param),
 				nt35510_mauc_mtp_read_param);
 	if (ret)
-		return ret;
+		goto err_power_off;
 
 	ret = nt35510_send_long(nt, dsi, MCS_CMD_MTP_READ_SETTING,
 				ARRAY_SIZE(nt35510_mauc_mtp_read_setting),
 				nt35510_mauc_mtp_read_setting);
 	if (ret)
-		return ret;
+		goto err_power_off;
 
 	nt35510_read_id(nt);
 
@@ -909,43 +923,43 @@ static int nt35510_power_on(struct nt35510 *nt)
 				ARRAY_SIZE(nt35510_mauc_select_page_1),
 				nt35510_mauc_select_page_1);
 	if (ret)
-		return ret;
+		goto err_power_off;
 
 	ret = nt35510_setup_power(nt);
 	if (ret)
-		return ret;
+		goto err_power_off;
 
 	if (nt->conf->cmds & NT35510_CMD_CORRECT_GAMMA) {
 		ret = nt35510_send_long(nt, dsi, NT35510_P1_SET_GAMMA_RED_POS,
 					NT35510_P1_GAMMA_LEN,
 					nt->conf->gamma_corr_pos_r);
 		if (ret)
-			return ret;
+			goto err_power_off;
 		ret = nt35510_send_long(nt, dsi, NT35510_P1_SET_GAMMA_GREEN_POS,
 					NT35510_P1_GAMMA_LEN,
 					nt->conf->gamma_corr_pos_g);
 		if (ret)
-			return ret;
+			goto err_power_off;
 		ret = nt35510_send_long(nt, dsi, NT35510_P1_SET_GAMMA_BLUE_POS,
 					NT35510_P1_GAMMA_LEN,
 					nt->conf->gamma_corr_pos_b);
 		if (ret)
-			return ret;
+			goto err_power_off;
 		ret = nt35510_send_long(nt, dsi, NT35510_P1_SET_GAMMA_RED_NEG,
 					NT35510_P1_GAMMA_LEN,
 					nt->conf->gamma_corr_neg_r);
 		if (ret)
-			return ret;
+			goto err_power_off;
 		ret = nt35510_send_long(nt, dsi, NT35510_P1_SET_GAMMA_GREEN_NEG,
 					NT35510_P1_GAMMA_LEN,
 					nt->conf->gamma_corr_neg_g);
 		if (ret)
-			return ret;
+			goto err_power_off;
 		ret = nt35510_send_long(nt, dsi, NT35510_P1_SET_GAMMA_BLUE_NEG,
 					NT35510_P1_GAMMA_LEN,
 					nt->conf->gamma_corr_neg_b);
 		if (ret)
-			return ret;
+			goto err_power_off;
 	}
 
 	/* Set up stuff in  manufacturer control, page 0 */
@@ -953,27 +967,17 @@ static int nt35510_power_on(struct nt35510 *nt)
 				ARRAY_SIZE(nt35510_mauc_select_page_0),
 				nt35510_mauc_select_page_0);
 	if (ret)
-		return ret;
+		goto err_power_off;
 
 	ret = nt35510_setup_display(nt);
 	if (ret)
-		return ret;
+		goto err_power_off;
 
 	return 0;
-}
 
-static int nt35510_power_off(struct nt35510 *nt)
-{
-	int ret;
-
-	ret = regulator_bulk_disable(ARRAY_SIZE(nt->supplies), nt->supplies);
-	if (ret)
-		return ret;
-
-	if (nt->reset_gpio)
-		gpiod_set_value(nt->reset_gpio, 1);
-
-	return 0;
+err_power_off:
+	nt35510_power_off(nt);
+	return ret;
 }
 
 static int nt35510_unprepare(struct drm_panel *panel)
@@ -1020,7 +1024,7 @@ static int nt35510_prepare(struct drm_panel *panel)
 	ret = mipi_dsi_dcs_exit_sleep_mode(dsi);
 	if (ret) {
 		dev_err(nt->dev, "failed to exit sleep mode (%d)\n", ret);
-		return ret;
+		goto err_power_off;
 	}
 	/* Up to 120 ms */
 	usleep_range(120000, 150000);
@@ -1030,30 +1034,34 @@ static int nt35510_prepare(struct drm_panel *panel)
 					 &nt->conf->wrctrld,
 					 sizeof(nt->conf->wrctrld));
 		if (ret < 0)
-			return ret;
+			goto err_power_off;
 
 		ret = mipi_dsi_dcs_write(dsi, MIPI_DCS_WRITE_POWER_SAVE,
 					 &nt->conf->wrcabc,
 					 sizeof(nt->conf->wrcabc));
 		if (ret < 0)
-			return ret;
+			goto err_power_off;
 
 		ret = mipi_dsi_dcs_write(dsi, MIPI_DCS_SET_CABC_MIN_BRIGHTNESS,
 					 &nt->conf->wrcabcmb,
 					 sizeof(nt->conf->wrcabcmb));
 		if (ret < 0)
-			return ret;
+			goto err_power_off;
 	}
 
 	ret = mipi_dsi_dcs_set_display_on(dsi);
 	if (ret) {
 		dev_err(nt->dev, "failed to turn display on (%d)\n", ret);
-		return ret;
+		goto err_power_off;
 	}
 	/* Some 10 ms */
 	usleep_range(10000, 20000);
 
 	return 0;
+
+err_power_off:
+	nt35510_power_off(nt);
+	return ret;
 }
 
 static int nt35510_get_modes(struct drm_panel *panel,
