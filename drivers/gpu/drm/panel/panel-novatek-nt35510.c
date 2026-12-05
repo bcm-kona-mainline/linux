@@ -39,6 +39,7 @@
 #define NT35510_CMD_CORRECT_GAMMA BIT(0)
 #define NT35510_CMD_CONTROL_DISPLAY BIT(1)
 #define NT35510_CMD_SETVCMOFF BIT(2)
+#define NT35510_CMD_SETVCL BIT(3)
 
 #define MCS_CMD_MAUCCTR		0xF0 /* Manufacturer command enable */
 #define MCS_CMD_READ_ID1	0xDA
@@ -285,6 +286,11 @@ struct nt35510_config {
 	 * The defaults are 4 and 3 yielding 0x34
 	 */
 	u8 bt4ctr[NT35510_P1_BT4CTR_LEN];
+	/**
+	 * @vghctr: VGH output control, written to VGHCTR; most panels use
+	 * 0x01, which turns the VGH output on
+	 */
+	u8 vghctr;
 	/**
 	 * @vgl: setting for VGL ranging from 0x00 = -2V to 0x0f = -15V in
 	 * 1V steps, the default is 0x08 which means -10V
@@ -571,7 +577,6 @@ static const u8 nt35510_mauc_mtp_read_setting[] = { 0x01, 0x02, 0x00, 0x20,
 						    0x00, 0x00, 0x23, 0x02 };
 static const u8 nt35510_mauc_select_page_0[] = { 0x55, 0xAA, 0x52, 0x08, 0x00 };
 static const u8 nt35510_mauc_select_page_1[] = { 0x55, 0xAA, 0x52, 0x08, 0x01 };
-static const u8 nt35510_vgh_on[] = { 0x01 };
 
 static inline struct nt35510 *panel_to_nt35510(struct drm_panel *panel)
 {
@@ -676,16 +681,18 @@ static int nt35510_setup_power(struct nt35510 *nt)
 				nt->conf->bt2ctr);
 	if (ret)
 		return ret;
-	ret = nt35510_send_long(nt, dsi, NT35510_P1_SETVCL,
-				NT35510_P1_VCL_LEN,
-				nt->conf->vcl);
-	if (ret)
-		return ret;
-	ret = nt35510_send_long(nt, dsi, NT35510_P1_BT3CTR,
-				NT35510_P1_BT3CTR_LEN,
-				nt->conf->bt3ctr);
-	if (ret)
-		return ret;
+	if (nt->conf->cmds & NT35510_CMD_SETVCL) {
+		ret = nt35510_send_long(nt, dsi, NT35510_P1_SETVCL,
+					NT35510_P1_VCL_LEN,
+					nt->conf->vcl);
+		if (ret)
+			return ret;
+		ret = nt35510_send_long(nt, dsi, NT35510_P1_BT3CTR,
+					NT35510_P1_BT3CTR_LEN,
+					nt->conf->bt3ctr);
+		if (ret)
+			return ret;
+	}
 	ret = nt35510_send_long(nt, dsi, NT35510_P1_SETVGH,
 				NT35510_P1_VGH_LEN,
 				nt->conf->vgh);
@@ -696,9 +703,8 @@ static int nt35510_setup_power(struct nt35510 *nt)
 				nt->conf->bt4ctr);
 	if (ret)
 		return ret;
-	ret = nt35510_send_long(nt, dsi, NT35510_P1_VGHCTR,
-				ARRAY_SIZE(nt35510_vgh_on),
-				nt35510_vgh_on);
+	ret = nt35510_send_long(nt, dsi, NT35510_P1_VGHCTR, 1,
+				&nt->conf->vghctr);
 	if (ret)
 		return ret;
 	ret = nt35510_send_long(nt, dsi, NT35510_P1_SETVGL,
@@ -857,6 +863,20 @@ static const struct backlight_ops nt35510_bl_ops = {
 	.update_status = nt35510_set_brightness,
 };
 
+static int nt35510_power_off(struct nt35510 *nt)
+{
+	int ret;
+
+	ret = regulator_bulk_disable(ARRAY_SIZE(nt->supplies), nt->supplies);
+	if (ret)
+		return ret;
+
+	if (nt->reset_gpio)
+		gpiod_set_value(nt->reset_gpio, 1);
+
+	return 0;
+}
+
 /*
  * This power-on sequence
  */
@@ -888,13 +908,13 @@ static int nt35510_power_on(struct nt35510 *nt)
 				ARRAY_SIZE(nt35510_mauc_mtp_read_param),
 				nt35510_mauc_mtp_read_param);
 	if (ret)
-		return ret;
+		goto err_power_off;
 
 	ret = nt35510_send_long(nt, dsi, MCS_CMD_MTP_READ_SETTING,
 				ARRAY_SIZE(nt35510_mauc_mtp_read_setting),
 				nt35510_mauc_mtp_read_setting);
 	if (ret)
-		return ret;
+		goto err_power_off;
 
 	nt35510_read_id(nt);
 
@@ -903,43 +923,43 @@ static int nt35510_power_on(struct nt35510 *nt)
 				ARRAY_SIZE(nt35510_mauc_select_page_1),
 				nt35510_mauc_select_page_1);
 	if (ret)
-		return ret;
+		goto err_power_off;
 
 	ret = nt35510_setup_power(nt);
 	if (ret)
-		return ret;
+		goto err_power_off;
 
 	if (nt->conf->cmds & NT35510_CMD_CORRECT_GAMMA) {
 		ret = nt35510_send_long(nt, dsi, NT35510_P1_SET_GAMMA_RED_POS,
 					NT35510_P1_GAMMA_LEN,
 					nt->conf->gamma_corr_pos_r);
 		if (ret)
-			return ret;
+			goto err_power_off;
 		ret = nt35510_send_long(nt, dsi, NT35510_P1_SET_GAMMA_GREEN_POS,
 					NT35510_P1_GAMMA_LEN,
 					nt->conf->gamma_corr_pos_g);
 		if (ret)
-			return ret;
+			goto err_power_off;
 		ret = nt35510_send_long(nt, dsi, NT35510_P1_SET_GAMMA_BLUE_POS,
 					NT35510_P1_GAMMA_LEN,
 					nt->conf->gamma_corr_pos_b);
 		if (ret)
-			return ret;
+			goto err_power_off;
 		ret = nt35510_send_long(nt, dsi, NT35510_P1_SET_GAMMA_RED_NEG,
 					NT35510_P1_GAMMA_LEN,
 					nt->conf->gamma_corr_neg_r);
 		if (ret)
-			return ret;
+			goto err_power_off;
 		ret = nt35510_send_long(nt, dsi, NT35510_P1_SET_GAMMA_GREEN_NEG,
 					NT35510_P1_GAMMA_LEN,
 					nt->conf->gamma_corr_neg_g);
 		if (ret)
-			return ret;
+			goto err_power_off;
 		ret = nt35510_send_long(nt, dsi, NT35510_P1_SET_GAMMA_BLUE_NEG,
 					NT35510_P1_GAMMA_LEN,
 					nt->conf->gamma_corr_neg_b);
 		if (ret)
-			return ret;
+			goto err_power_off;
 	}
 
 	/* Set up stuff in  manufacturer control, page 0 */
@@ -947,27 +967,17 @@ static int nt35510_power_on(struct nt35510 *nt)
 				ARRAY_SIZE(nt35510_mauc_select_page_0),
 				nt35510_mauc_select_page_0);
 	if (ret)
-		return ret;
+		goto err_power_off;
 
 	ret = nt35510_setup_display(nt);
 	if (ret)
-		return ret;
+		goto err_power_off;
 
 	return 0;
-}
 
-static int nt35510_power_off(struct nt35510 *nt)
-{
-	int ret;
-
-	ret = regulator_bulk_disable(ARRAY_SIZE(nt->supplies), nt->supplies);
-	if (ret)
-		return ret;
-
-	if (nt->reset_gpio)
-		gpiod_set_value(nt->reset_gpio, 1);
-
-	return 0;
+err_power_off:
+	nt35510_power_off(nt);
+	return ret;
 }
 
 static int nt35510_unprepare(struct drm_panel *panel)
@@ -977,27 +987,20 @@ static int nt35510_unprepare(struct drm_panel *panel)
 	int ret;
 
 	ret = mipi_dsi_dcs_set_display_off(dsi);
-	if (ret) {
+	if (ret)
 		dev_err(nt->dev, "failed to turn display off (%d)\n", ret);
-		return ret;
-	}
 	usleep_range(10000, 20000);
 
 	/* Enter sleep mode */
 	ret = mipi_dsi_dcs_enter_sleep_mode(dsi);
-	if (ret) {
+	if (ret)
 		dev_err(nt->dev, "failed to enter sleep mode (%d)\n", ret);
-		return ret;
-	}
 
 	/* Wait 4 frames, how much is that 5ms in the vendor driver */
 	usleep_range(5000, 10000);
 
-	ret = nt35510_power_off(nt);
-	if (ret)
-		return ret;
-
-	return 0;
+	/* Even if the panel did not take the commands above */
+	return nt35510_power_off(nt);
 }
 
 static int nt35510_prepare(struct drm_panel *panel)
@@ -1014,7 +1017,7 @@ static int nt35510_prepare(struct drm_panel *panel)
 	ret = mipi_dsi_dcs_exit_sleep_mode(dsi);
 	if (ret) {
 		dev_err(nt->dev, "failed to exit sleep mode (%d)\n", ret);
-		return ret;
+		goto err_power_off;
 	}
 	/* Up to 120 ms */
 	usleep_range(120000, 150000);
@@ -1024,30 +1027,34 @@ static int nt35510_prepare(struct drm_panel *panel)
 					 &nt->conf->wrctrld,
 					 sizeof(nt->conf->wrctrld));
 		if (ret < 0)
-			return ret;
+			goto err_power_off;
 
 		ret = mipi_dsi_dcs_write(dsi, MIPI_DCS_WRITE_POWER_SAVE,
 					 &nt->conf->wrcabc,
 					 sizeof(nt->conf->wrcabc));
 		if (ret < 0)
-			return ret;
+			goto err_power_off;
 
 		ret = mipi_dsi_dcs_write(dsi, MIPI_DCS_SET_CABC_MIN_BRIGHTNESS,
 					 &nt->conf->wrcabcmb,
 					 sizeof(nt->conf->wrcabcmb));
 		if (ret < 0)
-			return ret;
+			goto err_power_off;
 	}
 
 	ret = mipi_dsi_dcs_set_display_on(dsi);
 	if (ret) {
 		dev_err(nt->dev, "failed to turn display on (%d)\n", ret);
-		return ret;
+		goto err_power_off;
 	}
 	/* Some 10 ms */
 	usleep_range(10000, 20000);
 
 	return 0;
+
+err_power_off:
+	nt35510_power_off(nt);
+	return ret;
 }
 
 static int nt35510_get_modes(struct drm_panel *panel,
@@ -1185,14 +1192,8 @@ static int nt35510_probe(struct mipi_dsi_device *dsi)
 static void nt35510_remove(struct mipi_dsi_device *dsi)
 {
 	struct nt35510 *nt = mipi_dsi_get_drvdata(dsi);
-	int ret;
 
 	mipi_dsi_detach(dsi);
-	/* Power off */
-	ret = nt35510_power_off(nt);
-	if (ret)
-		dev_err(&dsi->dev, "Failed to power off\n");
-
 	drm_panel_remove(&nt->panel);
 }
 
@@ -1247,7 +1248,7 @@ static const struct nt35510_config nt35510_hydis_hva40wv1 = {
 		.flags = 0,
 	},
 	.mode_flags = MIPI_DSI_CLOCK_NON_CONTINUOUS,
-	.cmds = NT35510_CMD_CORRECT_GAMMA,
+	.cmds = NT35510_CMD_CORRECT_GAMMA | NT35510_CMD_SETVCL,
 	/* 0x09: AVDD = 5.6V */
 	.avdd = { 0x09, 0x09, 0x09 },
 	/* 0x34: PCK = Hsync/2, BTP = 2 x VDDB */
@@ -1264,6 +1265,7 @@ static const struct nt35510_config nt35510_hydis_hva40wv1 = {
 	.vgh = { 0x05, 0x05, 0x05 },
 	/* 0x24: NCKA = Hsync/2, VGH = 2 x AVDD - AVEE */
 	.bt4ctr = { 0x24, 0x24, 0x24 },
+	.vghctr = 0x01,
 	/* 0x0B = -13V */
 	.vgl = { 0x0B, 0x0B, 0x0B },
 	/* 0x24: LCKA = Hsync, VGL = AVDD + VCL - AVDD */
@@ -1322,7 +1324,8 @@ static const struct nt35510_config nt35510_frida_frd400b25025 = {
 	},
 	.mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_BURST |
 			MIPI_DSI_MODE_LPM,
-	.cmds = NT35510_CMD_CONTROL_DISPLAY | NT35510_CMD_SETVCMOFF,
+	.cmds = NT35510_CMD_CONTROL_DISPLAY | NT35510_CMD_SETVCMOFF |
+		NT35510_CMD_SETVCL,
 	/* 0x03: AVDD = 6.2V */
 	.avdd = { 0x03, 0x03, 0x03 },
 	/* 0x46: PCK = 2 x Hsync, BTP = 2.5 x VDDB */
@@ -1339,6 +1342,7 @@ static const struct nt35510_config nt35510_frida_frd400b25025 = {
 	.vgh = { 0x09, 0x09, 0x09 },
 	/* 0x36: HCK = 2 x Hsync, VGH = 2 x AVDD - AVEE */
 	.bt4ctr = { 0x36, 0x36, 0x36 },
+	.vghctr = 0x01,
 	/* 0x08 = -10V */
 	.vgl = { 0x08, 0x08, 0x08 },
 	/* 0x26: LCK = 2 x Hsync, VGL = AVDD + VCL - AVDD */
@@ -1382,6 +1386,101 @@ static const struct nt35510_config nt35510_frida_frd400b25025 = {
 	.wrcabcmb = 0xff,
 };
 
+/*
+ * Gamma correction of the Samsung Galaxy Ace 3 Duos panel, from the vendor
+ * kernel: the same table for red, green and blue.
+ */
+#define NT35510_GAMMA_POS_SAMSUNG_LOGANDS \
+	0x00, 0x01, 0x00, 0x43, 0x00, 0x5B, 0x00, 0x73, \
+	0x00, 0x8D, 0x00, 0xB7, 0x00, 0xD9, 0x01, 0x11, \
+	0x01, 0x3F, 0x01, 0x84, 0x01, 0xBA, 0x02, 0x0C, \
+	0x02, 0x6E, 0x02, 0x64, 0x02, 0x8A, 0x02, 0xC7, \
+	0x02, 0xEA, 0x03, 0x1A, 0x03, 0x40, 0x03, 0x6B, \
+	0x03, 0x81, 0x03, 0xA1, 0x03, 0xB0, 0x03, 0xD0, \
+	0x03, 0xE0, 0x03, 0xFE
+#define NT35510_GAMMA_NEG_SAMSUNG_LOGANDS \
+	0x00, 0x01, 0x00, 0x43, 0x00, 0x5B, 0x00, 0x73, \
+	0x00, 0x8D, 0x00, 0xB7, 0x00, 0xD9, 0x01, 0x11, \
+	0x01, 0x3F, 0x01, 0x84, 0x01, 0xBA, 0x02, 0x0C, \
+	0x02, 0x2E, 0x02, 0x3C, 0x02, 0x8A, 0x02, 0xC7, \
+	0x02, 0xEA, 0x03, 0x1A, 0x03, 0x40, 0x03, 0x6B, \
+	0x03, 0x81, 0x03, 0xA1, 0x03, 0xB0, 0x03, 0xD0, \
+	0x03, 0xE0, 0x03, 0xFE
+
+static const struct nt35510_config nt35510_samsung_logands = {
+	.width_mm = 54,
+	.height_mm = 95,
+	/*
+	 * In command mode the NT35510 generates the panel timing itself (see
+	 * the frame rate control below), so the mode only describes 60 Hz.
+	 */
+	.mode = {
+		.clock = 23581,
+		.hdisplay = 480,
+		.hsync_start = 480 + 2, /* HFP = 2 */
+		.hsync_end = 480 + 2 + 0, /* HSync = 0 */
+		.htotal = 480 + 2 + 0 + 5, /* HBP = 5 */
+		.vdisplay = 800,
+		.vsync_start = 800 + 2, /* VFP = 2 */
+		.vsync_end = 800 + 2 + 0, /* VSync = 0 */
+		.vtotal = 800 + 2 + 0 + 5, /* VBP = 5 */
+		.flags = 0,
+	},
+	.mode_flags = MIPI_DSI_CLOCK_NON_CONTINUOUS | MIPI_DSI_MODE_LPM,
+	.cmds = NT35510_CMD_CORRECT_GAMMA,
+	/* 0x09: AVDD = 5.6V */
+	.avdd = { 0x09, 0x09, 0x09 },
+	/* 0x34: PCK = Hsync/2, BTP = 2 x VDDB */
+	.bt1ctr = { 0x34, 0x34, 0x34 },
+	/* 0x09: AVEE = -5.6V */
+	.avee = { 0x09, 0x09, 0x09 },
+	/* 0x24: NCK = Hsync/2, BTN = -2 x VDDB */
+	.bt2ctr = { 0x24, 0x24, 0x24 },
+	/* 0x05 = 12V */
+	.vgh = { 0x05, 0x05, 0x05 },
+	/* 0x24: NCKA = Hsync/2, VGH = 2 x AVDD - AVEE */
+	.bt4ctr = { 0x24, 0x24, 0x24 },
+	/* The vendor kernel writes 0x00 to VGHCTR */
+	.vghctr = 0x00,
+	/* 0x0B = -13V */
+	.vgl = { 0x0B, 0x0B, 0x0B },
+	/* 0x24: LCKA = Hsync, VGL = AVDD + VCL - AVDD */
+	.bt5ctr = { 0x24, 0x24, 0x24 },
+	/* VGMP: 0x0A3 = 5.0375V, VGSP = 0V */
+	.vgp = { 0x00, 0xA3, 0x00 },
+	/* VGMN: 0x0A3 = -5.0375V, VGSN = 0V */
+	.vgn = { 0x00, 0xA3, 0x00 },
+	/* Enable TE, EoTP and RGB pixel format */
+	.dopctr = { NT35510_DOPCTR_0_DSITE | NT35510_DOPCTR_0_EOTP |
+		    NT35510_DOPCTR_0_N565, NT35510_DOPCTR_1_CTB },
+	.madctl = NT35510_ROTATE_0_SETTING,
+	/* 0x0A: SDT = 5 us */
+	.sdhdtctr = 0x0A,
+	/* EQ control for gate signals, 0x00 = 0 us */
+	.gseqctr = { 0x00, 0x00 },
+	/* SDEQCTR: source driver EQ mode 2, 2.5 us rise time on each step */
+	.sdeqctr = { 0x01, 0x05, 0x05, 0x05 },
+	/* SDVPCTR: Normal operation off color during v porch */
+	.sdvpctr = 0x01,
+	/*
+	 * Frame rate = (20 MHz / 1) / (389 * (7 + 49 + 800)) ~= 60 Hz. The
+	 * vendor kernel programs VFP + 1 for idle mode and VFP for partial
+	 * mode where this driver uses VFP - 1 for both; neither mode is used.
+	 */
+	.t1 = 0x0184,
+	.vbp = 7,
+	.vfp = 49,
+	.psel = 0,
+	/* DPTMCTR12: 0x03: LVGL = VGLX, overlap mode, swap R->L O->E */
+	.dpmctr12 = { 0x03, 0x00, 0x00, },
+	.gamma_corr_pos_r = { NT35510_GAMMA_POS_SAMSUNG_LOGANDS },
+	.gamma_corr_pos_g = { NT35510_GAMMA_POS_SAMSUNG_LOGANDS },
+	.gamma_corr_pos_b = { NT35510_GAMMA_POS_SAMSUNG_LOGANDS },
+	.gamma_corr_neg_r = { NT35510_GAMMA_NEG_SAMSUNG_LOGANDS },
+	.gamma_corr_neg_g = { NT35510_GAMMA_NEG_SAMSUNG_LOGANDS },
+	.gamma_corr_neg_b = { NT35510_GAMMA_NEG_SAMSUNG_LOGANDS },
+};
+
 static const struct of_device_id nt35510_of_match[] = {
 	{
 		.compatible = "frida,frd400b25025",
@@ -1390,6 +1489,10 @@ static const struct of_device_id nt35510_of_match[] = {
 	{
 		.compatible = "hydis,hva40wv1",
 		.data = &nt35510_hydis_hva40wv1,
+	},
+	{
+		.compatible = "samsung,logands-panel",
+		.data = &nt35510_samsung_logands,
 	},
 	{ }
 };

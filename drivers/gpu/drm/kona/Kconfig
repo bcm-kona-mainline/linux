@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config DRM_KONA
+	tristate "DRM support for the Broadcom Kona (BCM21664) display"
+	depends on DRM && OF
+	depends on ARCH_BCM_MOBILE || COMPILE_TEST
+	select DRM_BRIDGE
+	select DRM_BRIDGE_CONNECTOR
+	select DRM_CLIENT_SELECTION
+	select DRM_DISPLAY_HELPER
+	select DRM_GEM_DMA_HELPER
+	select DRM_KMS_HELPER
+	select DRM_MIPI_DSI
+	select DRM_PANEL_BRIDGE
+	help
+	  Choose this option for the display of Broadcom Kona (BCM21664)
+	  based devices: the AXIPV display controller and its MIPI DSI host,
+	  for DSI command mode panels. The display clocks and D-PHY are
+	  expected to be set up by the bootloader.
+
+	  If M is selected the module will be called kona-drm.
+
+config DRM_KONA_KUNIT_TEST
+	tristate "KUnit tests for the Broadcom Kona display driver" if !KUNIT_ALL_TESTS
+	depends on KUNIT
+	default KUNIT_ALL_TESTS
+	help
+	  Unit tests for the helpers that compute the DSI packet engine
+	  register values of the Broadcom Kona display driver. They run
+	  without hardware, for example with kunit.py on UML.
+
+	  If unsure, say N.

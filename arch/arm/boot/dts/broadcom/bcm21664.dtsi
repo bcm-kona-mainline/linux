@@ -24,6 +24,32 @@
 			reg = <1>;
 		};
 	};
+
+	mm: mm-bus@3c000000 {
+		compatible = "simple-bus";
+		ranges = <0 0x3c000000 0x00300000>;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		axipv: display-controller@6000 {
+			compatible = "brcm,bcm21664-axipv";
+			reg = <0x6000 0x100>;
+			interrupts = <GIC_SPI 179 IRQ_TYPE_LEVEL_HIGH>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges;
+			status = "disabled";
+
+			dsi: dsi@200000 {
+				compatible = "brcm,bcm21664-dsi";
+				reg = <0x200000 0x100>;
+				interrupts = <GIC_SPI 154 IRQ_TYPE_LEVEL_HIGH>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+		};
+	};
 };
 
 &apps {

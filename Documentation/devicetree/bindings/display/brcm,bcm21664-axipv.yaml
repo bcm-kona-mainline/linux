@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/display/brcm,bcm21664-axipv.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Broadcom BCM21664 AXIPV display controller
+
+maintainers:
+  - Iuri Jikidze <ijiki16@freeuni.edu.ge>
+
+description:
+  The AXIPV (AXI pixel valve) of the Broadcom Kona BCM21664 SoC fetches
+  frames from memory. For MIPI DSI command mode panels it streams single
+  frames straight into the DSI host, which is described as a child node.
+
+properties:
+  compatible:
+    const: brcm,bcm21664-axipv
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  "#address-cells":
+    const: 1
+
+  "#size-cells":
+    const: 1
+
+  ranges: true
+
+patternProperties:
+  "^dsi@[0-9a-f]+$":
+    type: object
+    $ref: brcm,bcm21664-dsi.yaml#
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - "#address-cells"
+  - "#size-cells"
+  - ranges
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/interrupt-controller/arm-gic.h>
+
+    display-controller@3c006000 {
+        compatible = "brcm,bcm21664-axipv";
+        reg = <0x3c006000 0x100>;
+        interrupts = <GIC_SPI 179 IRQ_TYPE_LEVEL_HIGH>;
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges;
+
+        dsi@3c200000 {
+            compatible = "brcm,bcm21664-dsi";
+            reg = <0x3c200000 0x100>;
+            interrupts = <GIC_SPI 154 IRQ_TYPE_LEVEL_HIGH>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+        };
+    };
+...

@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/display/brcm,bcm21664-dsi.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Broadcom BCM21664 MIPI DSI host
+
+maintainers:
+  - Iuri Jikidze <ijiki16@freeuni.edu.ge>
+
+description:
+  The MIPI DSI host of the Broadcom Kona BCM21664 SoC. It sends the frames
+  that the AXIPV display controller fetches from memory, so it is described
+  as a child node of the AXIPV node.
+
+allOf:
+  - $ref: dsi-controller.yaml#
+
+properties:
+  compatible:
+    const: brcm,bcm21664-dsi
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+  - interrupts
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+    #include <dt-bindings/interrupt-controller/arm-gic.h>
+
+    dsi@3c200000 {
+        compatible = "brcm,bcm21664-dsi";
+        reg = <0x3c200000 0x100>;
+        interrupts = <GIC_SPI 154 IRQ_TYPE_LEVEL_HIGH>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        panel@0 {
+            compatible = "samsung,logands-panel", "novatek,nt35510";
+            reg = <0>;
+            reset-gpios = <&gpio 22 GPIO_ACTIVE_LOW>;
+            vdd-supply = <&camldo2_reg>;
+            backlight = <&backlight>;
+        };
+    };
+...
