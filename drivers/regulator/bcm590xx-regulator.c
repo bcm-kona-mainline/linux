@@ -32,8 +32,16 @@ enum bcm590xx_reg_type {
 	BCM590XX_REG_TYPE_VBUS
 };
 
+enum bcm590xx_reg_pmmode_type {
+	BCM590XX_REG_PMMODE_2BIT,
+	BCM590XX_REG_PMMODE_3BIT,
+	/* Placeholder for regulators that don't use PMMODE */
+	BCM590XX_REG_PMMODE_NONE,
+};
+
 struct bcm590xx_reg_data {
 	enum bcm590xx_reg_type type;
+	enum bcm590xx_reg_pmmode_type pmmode_type;
 	enum bcm590xx_regmap_type regmap;
 	const struct regulator_desc desc;
 };
@@ -62,7 +70,7 @@ struct bcm590xx_reg {
  *
  * LDO regulators have 2-bit mode values, and as such have 2 PMMODE registers
  * to cover all 8 PC combinations (4 per register).
- * SR regulators have 3-bit mode values, and have 4 PMMODE registers to cover
+ * Most SR regulators have 3-bit mode values, and have 4 PMMODE registers to cover
  * all combinations (2 per register).
  *
  * For predictability's sake, we write the same mode value for every case,
@@ -94,7 +102,7 @@ bcm590xx_reg_get_pmmode(struct bcm590xx_reg *pmu, const struct bcm590xx_reg_data
 	unsigned int mode_mask, val;
 	int ret;
 
-	if (reg_data->type == BCM590XX_REG_TYPE_SR)
+	if (reg_data->pmmode_type == BCM590XX_REG_PMMODE_3BIT)
 		mode_mask = 0x7;
 	else
 		mode_mask = 0x3;
@@ -419,6 +427,7 @@ static const struct linear_range bcm59056_dcdc_sdsr1_ranges[] = {
 static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(RFLDO, rfldo, ldo_a_table),
@@ -427,6 +436,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(CAMLDO1, camldo1, ldo_c_table),
@@ -435,6 +445,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(CAMLDO2, camldo2, ldo_c_table),
@@ -443,6 +454,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(SIMLDO1, simldo1, ldo_a_table),
@@ -451,6 +463,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(SIMLDO2, simldo2, ldo_a_table),
@@ -459,6 +472,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(SDLDO, sdldo, ldo_c_table),
@@ -467,6 +481,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(SDXLDO, sdxldo, ldo_a_table),
@@ -475,6 +490,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(MMCLDO1, mmcldo1, ldo_a_table),
@@ -483,6 +499,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(MMCLDO2, mmcldo2, ldo_a_table),
@@ -491,6 +508,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(AUDLDO, audldo, ldo_a_table),
@@ -499,6 +517,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(MICLDO, micldo, ldo_a_table),
@@ -507,6 +526,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(USBLDO, usbldo, ldo_a_table),
@@ -515,6 +535,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_LDO_DESC(VIBLDO, vibldo, ldo_c_table),
@@ -523,6 +544,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_SR_DESC(CSR, csr, dcdc_csr_ranges),
@@ -531,6 +553,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_SR_DESC(IOSR1, iosr1, dcdc_iosr1_ranges),
@@ -539,6 +562,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_SR_DESC(IOSR2, iosr2, dcdc_iosr1_ranges),
@@ -547,6 +571,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_SR_DESC(MSR, msr, dcdc_iosr1_ranges),
@@ -555,6 +580,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_SR_DESC(SDSR1, sdsr1, dcdc_sdsr1_ranges),
@@ -563,6 +589,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_SR_DESC(SDSR2, sdsr2, dcdc_iosr1_ranges),
@@ -571,6 +598,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59056_SR_DESC(VSR, vsr, dcdc_iosr1_ranges),
@@ -579,6 +607,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59056_LDO_DESC(GPLDO1, gpldo1, ldo_a_table),
@@ -587,6 +616,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59056_LDO_DESC(GPLDO2, gpldo2, ldo_a_table),
@@ -595,6 +625,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59056_LDO_DESC(GPLDO3, gpldo3, ldo_a_table),
@@ -603,6 +634,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59056_LDO_DESC(GPLDO4, gpldo4, ldo_a_table),
@@ -611,6 +643,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59056_LDO_DESC(GPLDO5, gpldo5, ldo_a_table),
@@ -619,6 +652,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59056_LDO_DESC(GPLDO6, gpldo6, ldo_a_table),
@@ -627,6 +661,7 @@ static const struct bcm590xx_reg_data bcm59056_regs[BCM59056_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_VBUS,
+		.pmmode_type = BCM590XX_REG_PMMODE_NONE,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59056_REG_DESC(VBUS, vbus),
@@ -789,6 +824,7 @@ static const struct linear_range bcm59054_dcdc_csr_ranges[] = {
 static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(RFLDO, rfldo, ldo_1_table),
@@ -797,6 +833,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(CAMLDO1, camldo1, ldo_2_table),
@@ -805,6 +842,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(CAMLDO2, camldo2, ldo_2_table),
@@ -813,6 +851,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(SIMLDO1, simldo1, ldo_1_table),
@@ -821,6 +860,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(SIMLDO2, simldo2, ldo_1_table),
@@ -829,6 +869,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(SDLDO, sdldo, ldo_2_table),
@@ -837,6 +878,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(SDXLDO, sdxldo, ldo_1_table),
@@ -845,6 +887,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(MMCLDO1, mmcldo1, ldo_1_table),
@@ -853,6 +896,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(MMCLDO2, mmcldo2, ldo_1_table),
@@ -861,6 +905,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(AUDLDO, audldo, ldo_1_table),
@@ -869,6 +914,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_REG_DESC(MICLDO, micldo),
@@ -882,6 +928,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(USBLDO, usbldo, ldo_1_table),
@@ -890,6 +937,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(VIBLDO, vibldo, ldo_2_table),
@@ -898,6 +946,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(CSR, csr, dcdc_csr_ranges),
@@ -906,6 +955,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(IOSR1, iosr1, dcdc_sr_ranges),
@@ -914,6 +964,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(IOSR2, iosr2, dcdc_sr_ranges),
@@ -922,6 +973,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(MMSR, mmsr, dcdc_sr_ranges),
@@ -930,6 +982,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(SDSR1, sdsr1, dcdc_sr_ranges),
@@ -938,6 +991,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(SDSR2, sdsr2, dcdc_sr_ranges),
@@ -946,6 +1000,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(VSR, vsr, dcdc_sr_ranges),
@@ -954,6 +1009,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_LDO_DESC(GPLDO1, gpldo1, ldo_1_table),
@@ -962,6 +1018,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_LDO_DESC(GPLDO2, gpldo2, ldo_1_table),
@@ -970,6 +1027,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_LDO_DESC(GPLDO3, gpldo3, ldo_1_table),
@@ -978,6 +1036,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_LDO_DESC(TCXLDO, tcxldo, ldo_1_table),
@@ -986,6 +1045,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_LDO_DESC(LVLDO1, lvldo1, ldo_3_table),
@@ -994,6 +1054,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_LDO_DESC(LVLDO2, lvldo2, ldo_3_table),
@@ -1002,6 +1063,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_VBUS,
+		.pmmode_type = BCM590XX_REG_PMMODE_NONE,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_REG_DESC(VBUS, vbus),
@@ -1021,6 +1083,7 @@ static const struct bcm590xx_reg_data bcm59054_regs[BCM59054_NUM_REGS] = {
 static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(RFLDO, rfldo, ldo_1_table),
@@ -1029,6 +1092,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(CAMLDO1, camldo1, ldo_2_table),
@@ -1037,6 +1101,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(CAMLDO2, camldo2, ldo_2_table),
@@ -1045,6 +1110,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(SIMLDO1, simldo1, ldo_1_table),
@@ -1053,6 +1119,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(SIMLDO2, simldo2, ldo_1_table),
@@ -1061,6 +1128,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(SDLDO, sdldo, ldo_2_table),
@@ -1069,6 +1137,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(SDXLDO, sdxldo, ldo_1_table),
@@ -1077,6 +1146,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(MMCLDO1, mmcldo1, ldo_1_table),
@@ -1085,6 +1155,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(MMCLDO2, mmcldo2, ldo_1_table),
@@ -1093,6 +1164,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(AUDLDO, audldo, ldo_1_table),
@@ -1101,6 +1173,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_REG_DESC(MICLDO, micldo),
@@ -1114,6 +1187,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(USBLDO, usbldo, ldo_1_table),
@@ -1122,6 +1196,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_LDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_LDO_DESC(VIBLDO, vibldo, ldo_2_table),
@@ -1130,6 +1205,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(CSR, csr, dcdc_csr_ranges),
@@ -1138,6 +1214,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(IOSR1, iosr1, dcdc_sr_ranges),
@@ -1146,6 +1223,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(IOSR2, iosr2, dcdc_sr_ranges),
@@ -1154,6 +1232,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(MMSR, mmsr, dcdc_sr_ranges),
@@ -1162,6 +1241,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(SDSR1, sdsr1, dcdc_sr_ranges),
@@ -1170,6 +1250,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(SDSR2, sdsr2, dcdc_sr_ranges),
@@ -1178,6 +1259,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_SR,
+		.pmmode_type = BCM590XX_REG_PMMODE_3BIT,
 		.regmap = BCM590XX_REGMAP_PRI,
 		.desc = {
 			BCM59054_SR_DESC(VSR, vsr, dcdc_vsr_a1_ranges),
@@ -1186,6 +1268,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_LDO_DESC(GPLDO1, gpldo1, ldo_1_table),
@@ -1194,6 +1277,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_LDO_DESC(GPLDO2, gpldo2, ldo_1_table),
@@ -1202,6 +1286,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_LDO_DESC(GPLDO3, gpldo3, ldo_1_table),
@@ -1210,6 +1295,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_LDO_DESC(TCXLDO, tcxldo, ldo_1_table),
@@ -1218,6 +1304,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_LDO_DESC(LVLDO1, lvldo1, ldo_3_table),
@@ -1226,6 +1313,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_GPLDO,
+		.pmmode_type = BCM590XX_REG_PMMODE_2BIT,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_LDO_DESC(LVLDO2, lvldo2, ldo_3_table),
@@ -1234,6 +1322,7 @@ static const struct bcm590xx_reg_data bcm59054_a1_regs[BCM59054_NUM_REGS] = {
 
 	{
 		.type = BCM590XX_REG_TYPE_VBUS,
+		.pmmode_type = BCM590XX_REG_PMMODE_NONE,
 		.regmap = BCM590XX_REGMAP_SEC,
 		.desc = {
 			BCM59054_REG_DESC(VBUS, vbus),
