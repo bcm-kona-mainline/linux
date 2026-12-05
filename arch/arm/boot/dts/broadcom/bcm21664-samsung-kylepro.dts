@@ -439,6 +439,8 @@
 	vmmc-supply = <&sdldo_reg>;
 	vqmmc-supply = <&sdxldo_reg>;
 
+	no-1-8-v;
+
 	pinctrl-0 = <&sd_width4_pins>;
 	pinctrl-names = "default";
 
