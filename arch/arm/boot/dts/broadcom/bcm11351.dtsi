@@ -127,7 +127,9 @@
 		compatible = "brcm,kona-sdhci";
 		reg = <0x3f180000 0x10000>;
 		interrupts = <GIC_SPI 77 IRQ_TYPE_LEVEL_HIGH>;
-		clocks = <&master_ccu BCM281XX_MASTER_CCU_SDIO1>;
+		clocks = <&master_ccu BCM281XX_MASTER_CCU_SDIO1>,
+			 <&master_ccu BCM281XX_MASTER_CCU_SDIO1_SLEEP>;
+		clock-names = "core", "sleep";
 		status = "disabled";
 	};
 
@@ -135,7 +137,9 @@
 		compatible = "brcm,kona-sdhci";
 		reg = <0x3f190000 0x10000>;
 		interrupts = <GIC_SPI 76 IRQ_TYPE_LEVEL_HIGH>;
-		clocks = <&master_ccu BCM281XX_MASTER_CCU_SDIO2>;
+		clocks = <&master_ccu BCM281XX_MASTER_CCU_SDIO2>,
+			 <&master_ccu BCM281XX_MASTER_CCU_SDIO2_SLEEP>;
+		clock-names = "core", "sleep";
 		status = "disabled";
 	};
 
@@ -143,7 +147,9 @@
 		compatible = "brcm,kona-sdhci";
 		reg = <0x3f1a0000 0x10000>;
 		interrupts = <GIC_SPI 74 IRQ_TYPE_LEVEL_HIGH>;
-		clocks = <&master_ccu BCM281XX_MASTER_CCU_SDIO3>;
+		clocks = <&master_ccu BCM281XX_MASTER_CCU_SDIO3>,
+			 <&master_ccu BCM281XX_MASTER_CCU_SDIO3_SLEEP>;
+		clock-names = "core", "sleep";
 		status = "disabled";
 	};
 
@@ -151,7 +157,9 @@
 		compatible = "brcm,kona-sdhci";
 		reg = <0x3f1b0000 0x10000>;
 		interrupts = <GIC_SPI 73 IRQ_TYPE_LEVEL_HIGH>;
-		clocks = <&master_ccu BCM281XX_MASTER_CCU_SDIO4>;
+		clocks = <&master_ccu BCM281XX_MASTER_CCU_SDIO4>,
+			 <&master_ccu BCM281XX_MASTER_CCU_SDIO4_SLEEP>;
+		clock-names = "core", "sleep";
 		status = "disabled";
 	};
 
@@ -255,7 +263,11 @@
 					     "sdio4_ahb",
 					     "usb_ic_ahb",
 					     "hsic2_ahb",
-					     "usb_otg_ahb";
+					     "usb_otg_ahb",
+					     "sdio1_sleep",
+					     "sdio2_sleep",
+					     "sdio3_sleep",
+					     "sdio4_sleep";
 		};
 
 		slave_ccu: slave_ccu@3e011000 {
