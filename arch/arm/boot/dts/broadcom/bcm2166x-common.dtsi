@@ -192,7 +192,9 @@
 			compatible = "brcm,kona-sdhci";
 			reg = <0x00e80000 0x801c>;
 			interrupts = <GIC_SPI 77 IRQ_TYPE_LEVEL_HIGH>;
-			clocks = <&master_ccu BCM21664_MASTER_CCU_SDIO1>;
+			clocks = <&master_ccu BCM21664_MASTER_CCU_SDIO1>,
+				 <&master_ccu BCM21664_MASTER_CCU_SDIO1_SLEEP>;
+			clock-names = "core", "sleep";
 			status = "disabled";
 		};
 
@@ -200,7 +202,9 @@
 			compatible = "brcm,kona-sdhci";
 			reg = <0x00e90000 0x801c>;
 			interrupts = <GIC_SPI 76 IRQ_TYPE_LEVEL_HIGH>;
-			clocks = <&master_ccu BCM21664_MASTER_CCU_SDIO2>;
+			clocks = <&master_ccu BCM21664_MASTER_CCU_SDIO2>,
+				 <&master_ccu BCM21664_MASTER_CCU_SDIO2_SLEEP>;
+			clock-names = "core", "sleep";
 			status = "disabled";
 		};
 
@@ -208,7 +212,9 @@
 			compatible = "brcm,kona-sdhci";
 			reg = <0x00ea0000 0x801c>;
 			interrupts = <GIC_SPI 74 IRQ_TYPE_LEVEL_HIGH>;
-			clocks = <&master_ccu BCM21664_MASTER_CCU_SDIO3>;
+			clocks = <&master_ccu BCM21664_MASTER_CCU_SDIO3>,
+				 <&master_ccu BCM21664_MASTER_CCU_SDIO3_SLEEP>;
+			clock-names = "core", "sleep";
 			status = "disabled";
 		};
 
@@ -216,7 +222,9 @@
 			compatible = "brcm,kona-sdhci";
 			reg = <0x00eb0000 0x801c>;
 			interrupts = <GIC_SPI 73 IRQ_TYPE_LEVEL_HIGH>;
-			clocks = <&master_ccu BCM21664_MASTER_CCU_SDIO4>;
+			clocks = <&master_ccu BCM21664_MASTER_CCU_SDIO4>,
+				 <&master_ccu BCM21664_MASTER_CCU_SDIO4_SLEEP>;
+			clock-names = "core", "sleep";
 			status = "disabled";
 		};
 	};
