@@ -240,7 +240,31 @@ static struct bus_clk_data usb_otg_ahb_data = {
 	.gate		= HW_SW_GATE(0x0348, 16, 1, 0),
 };
 
-#define BCM281XX_MASTER_CCU_CLK_COUNT	(BCM281XX_MASTER_CCU_USB_OTG_AHB + 1)
+static struct peri_clk_data sdio1_sleep_data = {
+	.policy		= POLICY(0x0010, 6),
+	.clocks		= CLOCKS("ref_32k"),
+	.gate		= SW_ONLY_GATE(0x0360, 20, 4),
+};
+
+static struct peri_clk_data sdio2_sleep_data = {
+	.policy		= POLICY(0x0010, 5),
+	.clocks		= CLOCKS("ref_32k"),
+	.gate		= SW_ONLY_GATE(0x0360, 20, 4),
+};
+
+static struct peri_clk_data sdio3_sleep_data = {
+	.policy		= POLICY(0x0010, 3),
+	.clocks		= CLOCKS("ref_32k"),
+	.gate		= SW_ONLY_GATE(0x0360, 20, 4),
+};
+
+static struct peri_clk_data sdio4_sleep_data = {
+	.policy		= POLICY(0x0010, 4),
+	.clocks		= CLOCKS("ref_32k"),
+	.gate		= SW_ONLY_GATE(0x0360, 20, 4),
+};
+
+#define BCM281XX_MASTER_CCU_CLK_COUNT	(BCM281XX_MASTER_CCU_SDIO4_SLEEP + 1)
 
 static struct ccu_data master_ccu_data = {
 	BCM281XX_CCU_COMMON(master, MASTER),
@@ -273,6 +297,14 @@ static struct ccu_data master_ccu_data = {
 			KONA_CLK(master, hsic2_ahb, bus),
 		[BCM281XX_MASTER_CCU_USB_OTG_AHB] =
 			KONA_CLK(master, usb_otg_ahb, bus),
+		[BCM281XX_MASTER_CCU_SDIO1_SLEEP] =
+			KONA_CLK(master, sdio1_sleep, peri),
+		[BCM281XX_MASTER_CCU_SDIO2_SLEEP] =
+			KONA_CLK(master, sdio2_sleep, peri),
+		[BCM281XX_MASTER_CCU_SDIO3_SLEEP] =
+			KONA_CLK(master, sdio3_sleep, peri),
+		[BCM281XX_MASTER_CCU_SDIO4_SLEEP] =
+			KONA_CLK(master, sdio4_sleep, peri),
 		[BCM281XX_MASTER_CCU_CLK_COUNT] = LAST_KONA_CLK,
 	},
 };
