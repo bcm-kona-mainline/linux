@@ -123,7 +123,7 @@ bcm590xx_reg_set_pmmode(struct bcm590xx_reg *pmu, const struct bcm590xx_reg_data
 
 	pr_info("setting pmmode %d for reg %d\n", mode, reg_data->desc.id);
 
-	if (reg_data->type == BCM590XX_REG_TYPE_SR) {
+	if (reg_data->pmmode_type == BCM590XX_REG_PMMODE_3BIT) {
 		for (i = 0; i < 4; i++)
 			val[i] = PMMODE_3BIT(mode);
 		reg_count = 4;
